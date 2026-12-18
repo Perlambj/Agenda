@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#EFD3DF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mijn Planner">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Mijn Planner ♡</title>
+<style>
+:root {
+  --bg: #EFD3DF;
+  --panel: #FFF7FA;
+  --panel-soft: #F7E8EF;
+  --ink: #583D4C;
+  --ink-muted: rgba(88, 61, 76, 0.72);
+  --accent: #C486A5;
+  --accent-strong: #A86A89;
+  --accent-soft: #E8C5D6;
+  --line: #E6D3DD;
+  --btn-dark: #4A3340;
+  --shadow: 0 4px 18px rgba(88, 61, 76, 0.06);
+  --radius: 20px;
+}
+
+body.night {
+  --bg: #211C24;
+  --panel: #2E2732;
+  --panel-soft: #3A3140;
+  --ink: #F2DCE8;
+  --ink-muted: rgba(242, 220, 232, 0.72);
+  --accent: #C486A5;
+  --accent-strong: #D9A0BC;
+  --accent-soft: #4F3A4A;
+  --line: #493C4D;
+  --btn-dark: #C486A5;
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: clamp(14px, 1vw, 17px);
+  color: var(--ink);
+  background: var(--bg);
+  transition: background .25s ease, color .25s ease;
+}
+
+/* App Shell */
+.app {
+  min-height: 100dvh;
+  padding: clamp(12px, 1.8vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(84px, 7.5vw, 112px);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: clamp(12px, 1.4vw, 22px);
+}
+
+body:not([data-page="Dashboard"]) .app { grid-template-rows: minmax(0, 1fr); }
+body:not([data-page="Dashboard"]) #dash-header { display: none; }
+body:not([data-page="Dashboard"]) #content,
+body:not([data-page="Dashboard"]) nav { grid-row: 1; }
+
+/* Header (Dashboard) */
+#dash-header {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.header-left #date {
+  font-size: 0.98em;
+  color: var(--ink-muted);
+  text-transform: capitalize;
+}
+.header-left #clock {
+  font-size: clamp(44px, 4.8vw, 82px);
+  line-height: 1;
+  margin: 4px 0 6px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.header-left #greeting { font-size: 1.08em; font-weight: 500; }
+
+.header-right {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.weather-widget {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--panel);
+  padding: 10px 16px;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: border-color .2s;
+}
+.weather-widget:hover { border-color: var(--accent); }
+.weather-temp { font-size: 1.55em; font-weight: 700; line-height: 1; }
+.weather-meta { text-align: left; font-size: 0.85em; line-height: 1.25; }
+.weather-meta small { color: var(--ink-muted); display: block; }
+.header-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.sync-pill {
+  font-size: 0.78em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.sync-pill.ok { color: #3a7a52; font-weight: 600; }
+body.night .sync-pill.ok { color: #8fd1a8; }
+
+/* Navigation */
+nav {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+nav button {
+  border: 0;
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 18px;
+  padding: 12px 6px;
+  min-height: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 0.82em;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform .12s ease, background .2s ease;
+}
+nav button:hover { background: var(--accent-soft); }
+nav button.active { background: var(--accent-soft); font-weight: 700; }
+nav button.new-nav { background: var(--accent); color: #fff; }
+nav button.new-nav:hover { background: var(--accent-strong); }
+nav button.settings-nav { margin-top: auto; min-height: 54px; }
+nav button svg { width: 23px; height: 23px; }
+
+/* Main content */
+#content {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+/* Controls */
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.5em 0.8em;
+  background: var(--panel);
+}
+button {
+  cursor: pointer;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+}
+button:hover { background: var(--accent-soft); }
+button.primary {
+  background: var(--btn-dark);
+  color: #fff;
+  border: 0;
+  padding: 0.55em 1.15em;
+  font-weight: 600;
+}
+button.primary:hover { filter: brightness(1.08); background: var(--btn-dark); }
+button.iconbtn {
+  border: 0;
+  background: transparent;
+  padding: 6px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 50%;
+}
+button.iconbtn:hover { background: var(--accent-soft); }
+button.active { background: var(--accent-soft); font-weight: 600; }
+button svg { width: 1.1em; height: 1.1em; flex-shrink: 0; }
+
+input[type="checkbox"] {
+  appearance: none;
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: 50%;
+  border: 1.8px solid var(--accent);
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+}
+input[type="checkbox"]:checked { background: var(--btn-dark); border-color: var(--btn-dark); }
+input[type="checkbox"]:checked::after {
+  content: '✓';
+  color: #fff;
+  font-size: 0.78em;
+  font-weight: 700;
+  line-height: 1;
+}
+textarea { min-height: 92px; width: 100%; resize: vertical; }
+
+/* Panels & Titles */
+.panel {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: clamp(14px, 1.5vw, 24px);
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.page-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.page-title h2 { margin: 0; font-size: clamp(22px, 2vw, 34px); letter-spacing: -0.02em; }
+.page-title small { color: var(--ink-muted); display: block; margin-top: 2px; }
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.panel-title h3 { margin: 0; font-size: 1.15em; display: flex; align-items: center; gap: 7px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--dot, var(--accent)); flex-shrink: 0; }
+.done { text-decoration: line-through; opacity: 0.55; }
+.empty { color: var(--ink-muted); padding: 12px 0; font-size: 0.94em; }
+
+/* Dashboard Grid */
+.dash {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(220px, 1.55fr) minmax(150px, 1fr);
+  gap: clamp(12px, 1.4vw, 22px);
+  height: 100%;
+}
+.dash .panel { overflow-y: auto; display: flex; flex-direction: column; }
+.dash .wide { grid-column: 1 / -1; }
+
+.dash-event {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  padding: 7px 6px;
+}
+.dash-event:hover { background: var(--panel-soft); }
+.dash-event .stripe { width: 5px; border-radius: 4px; flex-shrink: 0; }
+.dash-event small { display: block; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.dash-event strong { display: block; font-weight: 500; }
+
+.bar { height: 7px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 6px 0 10px; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+
+/* Calendar Filters */
+.cal-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 6px 0 12px;
+  font-size: 0.85em;
+}
+.cal-filters label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.cal-filters input[type="checkbox"] { width: 1em; height: 1em; border-radius: 4px; }
+
+/* Segmented Control */
+.seg {
+  display: inline-flex;
+  background: var(--panel-soft);
+  padding: 4px;
+  border-radius: 999px;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+.seg button { border: 0; background: transparent; min-height: 32px; padding: 4px 14px; font-size: 0.9em; }
+.seg button.active { background: var(--panel); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+
+/* Agenda */
+.cal-top {
+  display: grid;
+  grid-template-columns: 42px 1fr 42px;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+.cal-top strong { font-size: 1.25em; text-transform: capitalize; }
+.cal-top small { display: block; color: var(--ink-muted); margin-top: 2px; }
+.today-btn { margin: 8px auto 10px; display: inline-flex; min-height: 32px; font-size: 0.85em; }
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.day-col {
+  background: var(--panel-soft);
+  border-radius: 14px;
+  padding: 8px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.day-col.today { background: var(--accent-soft); }
+.day-col.outside { opacity: 0.52; }
+.day-head {
+  border: 0;
+  background: transparent;
+  width: 100%;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px;
+  border-radius: 10px;
+  min-height: 44px;
+}
+.day-head span { font-size: 0.78em; text-transform: uppercase; color: var(--ink-muted); }
+.day-head strong { font-size: 1.2em; }
+.day-events { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.event-pill {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 0.84em;
+  line-height: 1.28;
+  color: #34232E;
+  overflow-wrap: break-word;
+  justify-content: flex-start;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 0;
+}
+.event-pill small { font-size: 0.82em; opacity: 0.82; font-variant-numeric: tabular-nums; display: block; }
+.day-add { border: 0; background: transparent; opacity: 0.55; min-height: 28px; padding: 2px; margin-top: auto; }
+.day-add:hover { opacity: 1; background: rgba(255,255,255,0.45); }
+
+.month-grid .day-col { min-height: 112px; }
+.month-grid .day-head { flex-direction: row; justify-content: space-between; min-height: 28px; padding: 2px 4px; }
+.month-grid .day-head strong { font-size: 0.98em; }
+.wknum { font-size: 0.7em; color: var(--ink-muted); }
+.month-dots { display: none; gap: 4px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.month-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+.day-single { grid-template-columns: 1fr; }
+.day-single .day-col { min-height: 320px; }
+
+/* To-do */
+.progress-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.progress-count { font-size: 2.2em; font-weight: 700; line-height: 1.1; }
+.progress-ring { width: 88px; height: 88px; position: relative; display: grid; place-items: center; flex-shrink: 0; }
+.progress-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.progress-ring b { position: absolute; font-size: 1.05em; }
+
+.todo-split {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.side-stack { display: grid; gap: 12px; }
+.side-menu { display: flex; flex-direction: column; gap: 3px; padding: 12px; }
+.side-menu h3 { margin: 4px 8px 8px; font-size: 1em; }
+.side-menu button { border: 0; background: transparent; justify-content: flex-start; border-radius: 10px; padding: 8px 10px; }
+.side-menu button.active { background: var(--accent-soft); font-weight: 600; }
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.task-row:last-child { border-bottom: 0; }
+.task-row .grow { flex: 1; min-width: 0; }
+.task-title { cursor: pointer; font-weight: 500; line-height: 1.35; overflow-wrap: break-word; }
+.task-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.8em; color: var(--ink-muted); margin-top: 3px; }
+.task-meta svg { width: 13px; height: 13px; color: var(--accent-strong); }
+.subtask { display: flex; align-items: center; gap: 6px; font-size: 0.86em; margin-top: 5px; cursor: pointer; }
+.drag { opacity: 0.45; cursor: grab; user-select: none; padding-top: 2px; }
+
+.quick-add {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.quick-add input { flex: 1; min-width: 0; border-radius: 999px; background: var(--panel-soft); border-color: transparent; }
+
+/* Notes */
+.notes-search { display: flex; gap: 8px; margin-bottom: 12px; }
+.notes-search input { flex: 1; min-width: 0; border-radius: 999px; padding: 10px 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.chips button { background: var(--panel); border-color: var(--line); min-height: 34px; padding: 4px 12px; font-size: 0.88em; }
+.chips button.active { background: var(--btn-dark); color: #fff; border-color: var(--btn-dark); }
+.notes-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.cards.list-view { grid-template-columns: 1fr; }
+.note-card {
+  border-radius: 16px;
+  padding: 16px;
+  color: #3F2B36;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+body.night .note-card { color: #2D1F28; }
+.note-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+.note-head b { font-size: 1.08em; cursor: pointer; min-width: 0; }
+.note-card p { margin: 2px 0 6px; white-space: pre-wrap; line-height: 1.45; }
+.note-check { display: flex; align-items: flex-start; gap: 7px; font-size: 0.94em; cursor: pointer; }
+.note-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 6px; font-size: 0.82em; opacity: 0.8; }
+
+/* Dialog / Modal */
+dialog {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--ink);
+  width: min(560px, 94vw);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 22px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+}
+dialog::backdrop { background: rgba(35, 22, 30, 0.45); backdrop-filter: blur(2px); }
+dialog h2 { margin: 0 0 14px; font-size: 1.35em; }
+dialog label { display: block; margin: 10px 0; font-size: 0.92em; font-weight: 500; }
+dialog label > input:not([type="checkbox"]),
+dialog label > select,
+dialog label > textarea { display: block; width: 100%; margin-top: 4px; font-weight: 400; }
+.check-label { display: flex !important; align-items: center; gap: 8px; cursor: pointer; }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.row-inline { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.row-inline input[type="text"], .row-inline input[type="search"], .row-inline input[type="password"], .row-inline input[type="email"] { flex: 1; min-width: 0; }
+.settings-group { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+.settings-group h3 { margin: 0 0 8px; font-size: 1.02em; }
+.geo-results { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+.geo-results button { justify-content: flex-start; border-radius: 10px; background: var(--panel-soft); border: 0; font-size: 0.9em; }
+
+/* Responsive */
+@media (max-width: 960px) and (orientation: portrait), (max-width: 720px) {
+  .app { display: flex; flex-direction: column; padding: 12px 12px 86px; gap: 12px; }
+  #content { overflow: visible; }
+  nav {
+    position: fixed; z-index: 20; left: 0; right: 0; bottom: 0;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px; padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
+    background: var(--bg); box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
+  }
+  nav button { min-height: 52px; padding: 5px 2px; font-size: 0.7em; border-radius: 12px; box-shadow: none; }
+  nav button.settings-nav { margin-top: 0; min-height: 52px; }
+  nav button svg { width: 20px; height: 20px; }
+  .dash { grid-template-columns: 1fr; grid-template-rows: auto; height: auto; }
+  .todo-split { grid-template-columns: 1fr; }
+  .side-menu { flex-direction: row; flex-wrap: wrap; }
+  .side-menu h3 { width: 100%; }
+  .week-grid:not(.month-grid) { grid-template-columns: 1fr; }
+  .week-grid:not(.month-grid) .day-col { min-height: 0; flex-direction: row; align-items: flex-start; }
+  .week-grid:not(.month-grid) .day-head { width: 72px; flex-shrink: 0; text-align: left; align-items: flex-start; }
+  .month-grid .day-col { min-height: 62px; padding: 4px; align-items: center; }
+  .month-grid .day-events, .month-grid .day-add, .month-grid .day-head span { display: none; }
+  .month-dots { display: flex; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header id="dash-header">
+    <div class="header-left">
+      <div id="date"></div>
+      <h1 id="clock">00:00</h1>
+      <div id="greeting">Goedemorgen, Perla ♡</div>
+    </div>
+    <div class="header-right">
+      <div class="weather-widget" onclick="openWeatherModal()" title="Weerlocatie instellen">
+        <span id="weather-icon" style="font-size:1.6em">☁️</span>
+        <div class="weather-meta">
+          <div id="weather-temp" class="weather-temp">--°C</div>
+          <small id="weather-desc">Klik om plaats in te stellen</small>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="sync-status" class="sync-pill" onclick="openSettings()" title="Cloud-synchronisatie">Lokaal</span>
+        <button onclick="openWeatherModal()">📍 Plaats</button>
+        <button onclick="cycleTheme()" id="theme-btn" title="Nachtmodus">☾</button>
+        <button onclick="toggleFullscreen()" title="Volledig scherm">⛶</button>
+      </div>
+    </div>
+  </header>
+  <nav id="nav"></nav>
+  <main id="content"></main>
+</div>
+<dialog id="modal"></dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today = () => key(new Date());
+const parse = s => new Date(s + 'T12:00:00');
+const shift = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return key(d); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+const DEFAULT_DB = {
+  userName: 'Perla',
+  weatherCity: '',
+  lat: null,
+  lon: null,
+  theme: 'auto',
+  nightStart: '23:00',
+  nightEnd: '07:00',
+  events: [],
+  tasks: [],
+  notes: [],
+  cals: [
+    { id: 'p', name: 'Privé', color: '#c486a5', show: true },
+    { id: 's', name: 'School', color: '#8ba5ce', show: true },
+    { id: 'w', name: 'Werk', color: '#86aa91', show: true },
+    { id: 'g', name: 'Samen ♡', color: '#a38bc9', show: true }
+  ],
+  taskCats: ['Privé', 'School', 'Werk', 'Huishouden'],
+  taskColors: { 'Privé': '#c486a5', 'School': '#8ba5ce', 'Werk': '#86aa91', 'Huishouden': '#c99b67' },
+  noteCats: ['Privé', 'School', 'Werk', 'Ideeën'],
+  sync: { url: '', key: '', email: '', token: '', userId: '', lastSync: '' }
+};
+
+let db;
+try { db = JSON.parse(localStorage.getItem('plannerV7') || localStorage.getItem('plannerV6') || localStorage.getItem('plannerV3') || 'null'); } catch {}
+db = { ...DEFAULT_DB, ...(db || {}) };
+db.taskColors = { ...DEFAULT_DB.taskColors, ...(db.taskColors || {}) };
+db.sync = { ...DEFAULT_DB.sync, ...(db.sync || {}) };
+
+const isDemo = location.hash === '#demo';
+if (isDemo && !db.events.length && !db.tasks.length) {
+  const dt = today();
+  db.events = [
+    { id: 'e1', name: 'School', start: '09:00', end: '10:30', cal: 's', date: dt, repeat: 'Niet' },
+    { id: 'e2', name: 'Afspraak', start: '14:00', end: '15:00', cal: 'p', date: dt, repeat: 'Niet' },
+    { id: 'e3', name: 'Samen eten', start: '20:00', end: '21:30', cal: 'g', date: dt, repeat: 'Niet' },
+    { id: 'e4', name: 'Werken', start: '10:00', end: '14:00', cal: 'w', date: shift(dt, 1), repeat: 'Niet' }
+  ];
+  db.tasks = [
+    { id: 't1', name: 'Schoolwerk afmaken', cat: 'School', priority: 'Hoog', repeat: 'Niet', date: dt, done: false, subs: [{ name: 'Verslag nakijken', done: false }] },
+    { id: 't2', name: 'Kamer opruimen', cat: 'Huishouden', priority: 'Normaal', repeat: 'Wekelijks', date: dt, done: false, subs: [] },
+    { id: 't3', name: 'Was doen', cat: 'Huishouden', priority: 'Laag', repeat: 'Niet', date: dt, done: true, completed: dt, subs: [] }
+  ];
+  db.notes = [
+    { id: 'n1', title: 'Niet vergeten', body: 'Motivatiebrief versturen.\nStagebedrijven bellen.', cat: 'School', color: '#F8E5EE', pin: true, type: 'Tekst', status: 'active' },
+    { id: 'n2', title: 'Boodschappen', cat: 'Privé', color: '#F5ECD8', pin: true, type: 'Checklist', status: 'active', items: [{ name: 'Shampoo', done: false }, { name: 'Koffie', done: false }, { name: 'Fruit', done: true }] }
+  ];
+}
+
+let page = 'Dashboard', mode = 'Week', selected = today(), tf = 'Vandaag', tc = 'Alle', nf = 'Alles', search = '', layout = 'Kaarten', dragId = null;
+
+function save(pushCloud = true) {
+  if (isDemo) return;
+  try { localStorage.setItem('plannerV7', JSON.stringify(db)); } catch { alert('Opslaan mislukt.'); }
+  if (pushCloud && db.sync.token) {
+    clearTimeout(window._syncTimer);
+    window._syncTimer = setTimeout(() => syncPush(), 800);
+  }
+}
+function update() { save(true); render(); }
+function go(p) { page = p; render(); }
+
+/* Cloud Sync (Supabase REST) */
+function updateSyncBadge(text, ok = false) {
+  const el = $('#sync-status');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('ok', ok);
+}
+
+async function syncLogin(url, apiKey, email, password) {
+  url = url.trim().replace(/\/+$/, '');
+  const r = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: apiKey.trim(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: email.trim(), password })
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error_description || j.msg || 'Inloggen mislukt');
+  db.sync = { url, key: apiKey.trim(), email: email.trim(), token: j.access_token, userId: j.user.id, lastSync: '' };
+  save(false);
+  await syncPull();
+}
+
+function syncLogout() {
+  db.sync = { ...DEFAULT_DB.sync, url: db.sync.url, key: db.sync.key, email: db.sync.email };
+  save(false);
+  updateSyncBadge('Lokaal', false);
+}
+
+async function syncPull() {
+  if (!db.sync.url || !db.sync.key || !db.sync.token) return;
+  try {
+    const r = await fetch(`${db.sync.url}/rest/v1/planner_state?select=data,updated_at`, {
+      headers: { apikey: db.sync.key, Authorization: `Bearer ${db.sync.token}` }
+    });
+    if (!r.ok) { updateSyncBadge('Sync verlopen', false); return; }
+    const rows = await r.json();
+    if (rows?.[0]?.data && Object.keys(rows[0].data).length) {
+      const keepSync = { ...db.sync };
+      db = { ...DEFAULT_DB, ...rows[0].data, sync: keepSync };
+      db.sync.lastSync = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+      save(false);
+      loadWeather(); tick(); render();
+    }
+    updateSyncBadge(`Synced ${db.sync.lastSync || '✓'}`, true);
+  } catch {
+    updateSyncBadge('Offline', false);
+  }
+}
+
+async function syncPush() {
+  if (!db.sync.url || !db.sync.key || !db.sync.token || !db.sync.userId) return;
+  try {
+    const payload = { ...db };
+    delete payload.sync;
+    const r = await fetch(`${db.sync.url}/rest/v1/planner_state`, {
+      method: 'POST',
+      headers: {
+        apikey: db.sync.key,
+        Authorization: `Bearer ${db.sync.token}`,
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({ user_id: db.sync.userId, data: payload, updated_at: new Date().toISOString() })
+    });
+    if (r.ok) {
+      db.sync.lastSync = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+      save(false);
+      updateSyncBadge(`Synced ${db.sync.lastSync}`, true);
+    } else {
+      updateSyncBadge('Sync fout', false);
+    }
+  } catch {
+    updateSyncBadge('Offline', false);
+  }
+}
+
+function isNightTime(d) {
+  const cur = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const s = db.nightStart || '23:00', e = db.nightEnd || '07:00';
+  return s <= e ? (cur >= s && cur < e) : (cur >= s || cur < e);
+}
+
+function cycleTheme() {
+  db.theme = db.theme === 'auto' ? 'dark' : db.theme === 'dark' ? 'light' : 'auto';
+  save(true); tick();
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else document.documentElement.requestFullscreen?.();
+}
+
+function tick() {
+  const d = new Date();
+  $('#clock').textContent = d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  const greet = d.getHours() < 12 ? 'Goedemorgen' : d.getHours() < 18 ? 'Goedemiddag' : 'Goedenavond';
+  $('#greeting').textContent = `${greet}, ${db.userName || 'Perla'} ♡`;
+  $('#date').textContent = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  const night = db.theme === 'dark' || (db.theme === 'auto' && isNightTime(d));
+  document.body.classList.toggle('night', night);
+  const tb = $('#theme-btn');
+  if (tb) tb.textContent = db.theme === 'auto' ? '☾ Auto' : db.theme === 'dark' ? '☾ Aan' : '☀ Uit';
+
+  if (db.sync.token && db.sync.lastSync) updateSyncBadge(`Synced ${db.sync.lastSync}`, true);
+
+  let changed = false;
+  for (const t of db.tasks) {
+    if (!t.done && t.date && t.date < today()) {
+      t.original = t.original || t.date;
+      t.date = today();
+      changed = true;
+    }
+  }
+  if (changed) update();
+
+  if (window._lastDay && window._lastDay !== today()) {
+    window._lastDay = today();
+    render();
+  }
+  window._lastDay = today();
+}
+
+/* Weather via Open-Meteo Geocoding */
+function weatherCodeInfo(code) {
+  if (code === 0) return ['☀️', 'Helder'];
+  if (code <= 3) return ['⛅', 'Gedeeltelijk bewolkt'];
+  if (code === 45 || code === 48) return ['🌫️', 'Mist'];
+  if (code >= 51 && code <= 67) return ['🌧️', 'Regen'];
+  if (code >= 71 && code <= 77) return ['❄️', 'Sneeuw'];
+  if (code >= 80 && code <= 82) return ['🌦️', 'Buien'];
+  if (code >= 95) return ['⛈️', 'Onweer'];
+  return ['☁️', 'Bewolkt'];
+}
+
+async function loadWeather() {
+  if (db.lat == null || db.lon == null) {
+    $('#weather-icon').textContent = '📍';
+    $('#weather-temp').textContent = '--°C';
+    $('#weather-desc').textContent = 'Klik om plaats in te stellen';
+    return;
+  }
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${db.lat}&longitude=${db.lon}&current=temperature_2m,weather_code`);
+    const j = await r.json();
+    const [icon, desc] = weatherCodeInfo(j.current.weather_code);
+    $('#weather-icon').textContent = icon;
+    $('#weather-temp').textContent = `${Math.round(j.current.temperature_2m)}°C`;
+    $('#weather-desc').textContent = `${db.weatherCity ? db.weatherCity + ' · ' : ''}${desc}`;
+  } catch {
+    $('#weather-desc').textContent = 'Weer tijdelijk offline';
+  }
+}
+
+function openWeatherModal() {
+  openModal('Weerlocatie instellen', `
+    <p style="margin:0 0 8px;color:var(--ink-muted)">Zoek een plaatsnaam. Je hoeft geen coördinaten in te vullen.</p>
+    <div class="row-inline">
+      <input type="search" id="geo-q" placeholder="Bijv. Nieuwendijk, Breda, Utrecht..." value="${esc(db.weatherCity)}">
+      <button type="button" class="primary" onclick="searchCity()">Zoeken</button>
+    </div>
+    <div id="geo-results" class="geo-results"></div>
+  `, () => $('#modal').close(), '<button type="button" onclick="clearWeather()">Wissen</button>');
+  $('#geo-q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); searchCity(); } });
+}
+
+async function searchCity() {
+  const q = $('#geo-q').value.trim();
+  const box = $('#geo-results');
+  if (!q) return;
+  box.innerHTML = '<small>Zoeken...</small>';
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=nl&format=json`);
+    const j = await r.json();
+    if (!j.results?.length) { box.innerHTML = '<small>Geen plaatsen gevonden.</small>'; return; }
+    box.innerHTML = j.results.map(p => {
+      const label = [p.name, p.admin1, p.country].filter(Boolean).join(', ');
+      return `<button type="button" onclick="selectCity(${p.latitude},${p.longitude},'${esc(p.name).replace(/'/g, "\\'")}')">📍 ${esc(label)}</button>`;
+    }).join('');
+  } catch {
+    box.innerHTML = '<small>Kon niet zoeken. Controleer je internetverbinding.</small>';
+  }
+}
+
+function selectCity(lat, lon, name) {
+  db.lat = lat; db.lon = lon; db.weatherCity = name;
+  save(true); loadWeather(); $('#modal').close();
+}
+function clearWeather() {
+  db.lat = null; db.lon = null; db.weatherCity = '';
+  save(true); loadWeather(); $('#modal').close();
+}
+
+/* Icons */
+const paths = {
+  home:'<path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 10h18"/>',
+  todo:'<path d="m3 6 2 2 3-4m-5 8 2 2 3-4m-5 8 2 2 3-4M12 6h9m-9 6h9m-9 6h9"/>',
+  notes:'<rect x="4" y="3" width="15" height="18" rx="2"/><path d="M8 8h7M8 12h7m-7 4h4"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>',
+  pin:'<path d="m14 3 7 7-4 1-4 4-1 4-7-7 4-1 4-4zM7 17l-4 4"/>',
+  edit:'<path d="m4 16 12-12 4 4L8 20H4z"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  arrow:'<path d="M7 17 17 7M7 7h10v10"/>',
+  flag:'<path d="M5 22V3m0 1c5-4 9 4 14 0v11c-5 4-9-4-14 0"/>',
+  bell:'<path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 21h4"/>',
+  repeat:'<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/>'
+};
+const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[n]||paths.more}</svg>`;
+const dot = c => `<span class="dot" style="--dot:${esc(c)}"></span>`;
+const catColor = n => db.taskColors?.[n] || '#a38bc9';
+
+/* Helpers */
+function occurs(e, d) {
+  if (d < e.date) return false;
+  const span = Math.round((parse(e.endDate || e.date) - parse(e.date)) / 86400000);
+  for (let i = 0; i <= Math.min(span, 366); i++) {
+    const x = shift(d, -i);
+    if (x < e.date) continue;
+    const delta = Math.round((parse(x) - parse(e.date)) / 86400000);
+    if (delta === 0 ||
+        (e.repeat === 'Dagelijks') ||
+        (e.repeat === 'Wekelijks' && delta % 7 === 0) ||
+        (e.repeat === 'Om de week' && delta % 14 === 0) ||
+        (e.repeat === 'Maandelijks' && x.slice(8) === e.date.slice(8)) ||
+        (e.repeat === 'Jaarlijks' && x.slice(5) === e.date.slice(5))) return true;
+  }
+  return false;
+}
+
+function weekNum(d) {
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7));
+  return Math.ceil(((x - new Date(Date.UTC(x.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7);
+}
+
+function filtersHtml() {
+  return `<div class="cal-filters">${db.cals.map(c =>
+    `<label><input type="checkbox" ${c.show ? 'checked' : ''} onchange="toggleCal('${c.id}', this.checked)">${dot(c.color)}${esc(c.name)}</label>`
+  ).join('')}<button class="iconbtn" title="Kalenders beheren" onclick="manage('cals')">${ico('settings')}</button></div>`;
+}
+function toggleCal(id, v) { const c = db.cals.find(x => x.id === id); if (c) { c.show = v; update(); } }
+
+function eventsFor(d) {
+  return db.events
+    .filter(e => occurs(e, d) && db.cals.find(c => c.id === e.cal)?.show)
+    .sort((a, b) => Number(!!b.allDay) - Number(!!a.allDay) || (a.start || '').localeCompare(b.start || ''));
+}
+
+function eventsHtml(d, compact = false) {
+  return eventsFor(d).map(e => {
+    const c = db.cals.find(x => x.id === e.cal);
+    const t = e.allDay ? 'Hele dag' : esc(e.start);
+    return compact
+      ? `<button class="dash-event" onclick="edit('events','${e.id}')"><span class="stripe" style="background:${esc(c.color)}"></span><span><small>${t}</small><strong>${esc(e.name)}</strong></span></button>`
+      : `<button class="event-pill" style="background:${esc(c.color)}88" onclick="edit('events','${e.id}')"><small>${t}${e.allDay ? '' : ' – ' + esc(e.end)}</small><span>${esc(e.name)}</span></button>`;
+  }).join('');
+}
+
+function nextDate(d, r) {
+  if (r === 'Dagelijks') return shift(d, 1);
+  if (r === 'Wekelijks') return shift(d, 7);
+  if (r === 'Om de week') return shift(d, 14);
+  const x = parse(d), day = x.getDate();
+  x.setDate(1); x.setMonth(x.getMonth() + (r === 'Jaarlijks' ? 12 : 1));
+  x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()));
+  return key(x);
+}
+
+function toggleTask(id, v) {
+  const t = db.tasks.find(x => x.id === id);
+  if (!t) return;
+  t.done = v;
+  t.completed = v ? today() : '';
+  if (v && t.repeat && t.repeat !== 'Niet' && t.date && !t.spawned) {
+    t.spawned = true;
+    db.tasks.push({ ...t, id: uid(), date: nextDate(t.date, t.repeat), done: false, completed: '', spawned: false, subs: (t.subs || []).map(s => ({ ...s, done: false })) });
+  }
+  update();
+}
+
+function taskRows(ts, compact = false) {
+  const sorted = [...ts].sort((a, b) => Number(a.done) - Number(b.done));
+  if (!sorted.length) return '<div class="empty">Geen taken.</div>';
+  return sorted.map(t => `
+    <div class="task-row" draggable="true" ondragstart="dragId='${t.id}'" ondragover="event.preventDefault()" ondrop="event.preventDefault();reorder('tasks',dragId,'${t.id}')">
+      ${compact ? '' : '<span class="drag" title="Sleep om te sorteren">⠿</span>'}
+      <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}', this.checked)">
+      <div class="grow">
+        <div class="task-title ${t.done ? 'done' : ''}" onclick="edit('tasks','${t.id}')">${esc(t.name)}</div>
+        <div class="task-meta">
+          ${dot(catColor(t.cat))}<span>${esc(t.cat)}</span>
+          ${t.priority === 'Hoog' ? ico('flag') : ''}
+          ${t.reminder ? ico('bell') : ''}
+          ${t.repeat && t.repeat !== 'Niet' ? ico('repeat') : ''}
+          ${!compact && t.date && t.date !== today() ? `<span>· ${esc(t.date)}</span>` : ''}
+          ${!compact && t.deadline ? `<span>· Deadline ${esc(t.deadline)}</span>` : ''}
+          ${!compact && t.original ? `<span>· Was ${esc(t.original)}</span>` : ''}
+          ${!compact && t.completed ? `<span>· Klaar ${esc(t.completed)}</span>` : ''}
+        </div>
+        ${compact ? '' : (t.subs || []).map((s, i) => `
+          <label class="subtask"><input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleSub('${t.id}',${i},this.checked)"><span class="${s.done ? 'done' : ''}">${esc(s.name)}</span></label>
+        `).join('')}
+      </div>
+      ${compact ? '' : `<button class="iconbtn" onclick="taskMenu('${t.id}')">${ico('more')}</button>`}
+    </div>`).join('');
+}
+function toggleSub(tid, i, v) { const t = db.tasks.find(x => x.id === tid); if (t && t.subs[i]) { t.subs[i].done = v; update(); } }
+
+function reorder(k, fromId, toId) {
+  if (!fromId || fromId === toId) return;
+  const a = db[k], i = a.findIndex(x => x.id === fromId), j = a.findIndex(x => x.id === toId);
+  if (i < 0 || j < 0) return;
+  a.splice(j, 0, a.splice(i, 1)[0]);
+  update();
+}
+
+function quickTaskForm() {
+  return `<form class="quick-add" onsubmit="event.preventDefault();const n=this.elements.name.value.trim();if(n){db.tasks.push({id:uid(),name:n,cat:tc==='Alle'?'Privé':tc,date:tf==='Ooit'?'':tf==='Binnenkort'?shift(today(),1):today(),done:false,priority:'Normaal',repeat:tf==='Routines'?'Dagelijks':'Niet',subs:[]});this.reset();update();}"><input name="name" placeholder="Snel een taak toevoegen…" required><button class="iconbtn" style="background:var(--accent-soft)" type="submit">${ico('plus')}</button></form>`;
+}
+
+function richText(s) {
+  return esc(s)
+    .replace(/^# (.+)$/gm, '<strong style="font-size:1.1em">$1</strong>')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/\*([^*]+)\*/g, '<i>$1</i>')
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+}
+
+function notesHtml(ns) {
+  return `<div class="cards ${layout === 'Lijst' ? 'list-view' : ''}">${ns.map(n => `
+    <article class="note-card" style="background:${esc(n.color || '#F8E5EE')}" draggable="true" ondragstart="dragId='${n.id}'" ondragover="event.preventDefault()" ondrop="event.preventDefault();reorder('notes',dragId,'${n.id}')">
+      <div class="note-head">
+        <b onclick="edit('notes','${n.id}')">${esc(n.title || 'Zonder titel')}</b>
+        <button class="iconbtn" style="color:${n.pin ? '#A86A89' : 'inherit'};opacity:${n.pin ? 1 : .45}" onclick="togglePin('${n.id}')">${ico('pin')}</button>
+      </div>
+      ${n.type === 'Checklist'
+        ? (n.items || []).map((s, i) => `<label class="note-check"><input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleNoteItem('${n.id}',${i},this.checked)"><span class="${s.done ? 'done' : ''}">${esc(s.name)}</span></label>`).join('')
+        : `<p>${richText(n.body || '')}</p>`}
+      <div class="note-foot">
+        <span>${esc(n.cat || 'Privé')}</span>
+        <div>
+          <button class="iconbtn" onclick="edit('notes','${n.id}')">${ico('edit')}</button>
+          <button class="iconbtn" onclick="noteMenu('${n.id}')">${ico('more')}</button>
+        </div>
+      </div>
+    </article>`).join('')}</div>`;
+}
+function togglePin(id) { const n = db.notes.find(x => x.id === id); if (n) { n.pin = !n.pin; update(); } }
+function toggleNoteItem(id, i, v) { const n = db.notes.find(x => x.id === id); if (n && n.items[i]) { n.items[i].done = v; update(); } }
+
+/* Modals */
+function openModal(title, body, onSubmit, extra = '') {
+  const m = $('#modal');
+  m.innerHTML = `<form id="mform"><h2>${title}</h2>${body}<div class="toolbar"><button type="submit" class="primary">Opslaan</button><button type="button" onclick="$('#modal').close()">Sluiten</button>${extra}</div></form>`;
+  $('#mform').onsubmit = e => { e.preventDefault(); onSubmit(new FormData(e.target)); };
+  if (!m.open) m.showModal();
+}
+
+function quickNewModal() {
+  openModal('Snel toevoegen', `<div class="toolbar">
+    <button type="button" class="primary" onclick="edit('events')">+ Afspraak</button>
+    <button type="button" class="primary" onclick="edit('tasks')">+ Taak</button>
+    <button type="button" class="primary" onclick="edit('notes')">+ Notitie</button>
+  </div>`, () => $('#modal').close());
+}
+
+function taskMenu(id) {
+  const t = db.tasks.find(x => x.id === id);
+  openModal(esc(t.name), `<div class="toolbar">
+    <button type="button" onclick="edit('tasks','${id}')">Bewerken</button>
+    <button type="button" onclick="reschedule('${id}',shift(today(),1))">Naar morgen</button>
+    <button type="button" onclick="reschedule('${id}',shift(today(),7))">Volgende week</button>
+    <button type="button" onclick="removeItem('tasks','${id}')">Verwijderen</button>
+  </div>`, () => $('#modal').close());
+}
+function reschedule(id, d) { const t = db.tasks.find(x => x.id === id); if (t) { t.date = d; $('#modal').close(); update(); } }
+
+function noteMenu(id) {
+  const n = db.notes.find(x => x.id === id);
+  openModal(esc(n.title || 'Notitie'), `<div class="toolbar">
+    <button type="button" onclick="edit('notes','${id}')">Bewerken</button>
+    <button type="button" onclick="edit('tasks',null,null,{name:'${esc(n.title||n.body||'Notitie').replace(/'/g,"\\'")}',desc:'${esc(n.body||'').replace(/'/g,"\\'")}',subs:[]})">Omzetten naar taak</button>
+    <button type="button" onclick="setNoteStatus('${id}','${n.status==='archive'||n.status==='trash'?'active':'archive'}')">${n.status==='archive'||n.status==='trash'?'Herstellen':'Archiveren'}</button>
+    <button type="button" onclick="setNoteStatus('${id}','trash')">${n.status==='trash'?'Definitief verwijderen':'Prullenbak'}</button>
+  </div>`, () => $('#modal').close());
+}
+function setNoteStatus(id, s) {
+  const n = db.notes.find(x => x.id === id);
+  if (!n) return;
+  if (n.status === 'trash' && s === 'trash') {
+    if (confirm('Definitief verwijderen?')) db.notes = db.notes.filter(x => x.id !== id);
+  } else n.status = s;
+  $('#modal').close(); update();
+}
+function removeItem(k, id) {
+  if (confirm('Verwijderen?')) { db[k] = db[k].filter(x => x.id !== id); $('#modal').close(); update(); }
+}
+
+const repeats = ['Niet', 'Dagelijks', 'Wekelijks', 'Om de week', 'Maandelijks', 'Jaarlijks'];
+const field = (n, l, v = '', t = 'text') => `<label>${l}<input name="${n}" type="${t}" value="${esc(v)}"></label>`;
+const sel = (n, l, a, v) => `<label>${l}<select name="${n}">${a.map(x => {
+  const id = typeof x === 'string' ? x : x.id, nm = typeof x === 'string' ? x : x.name;
+  return `<option value="${esc(id)}" ${id === v ? 'selected' : ''}>${esc(nm)}</option>`;
+}).join('')}</select></label>`;
+
+function edit(k, id, date, seed = {}) {
+  const old = db[k].find(x => x.id === id), o = old || seed;
+  let body = '';
+  const label = k === 'events' ? 'Afspraak' : k === 'tasks' ? 'Taak' : 'Notitie';
+  if (k === 'events') {
+    body = field('name','Titel',o.name) + sel('cal','Kalender',db.cals,o.cal||'p')
+      + field('date','Begindatum',o.date||date||today(),'date')
+      + field('endDate','Einddatum (optioneel)',o.endDate,'date')
+      + field('start','Begintijd',o.start||'09:00','time')
+      + field('end','Eindtijd',o.end||'10:00','time')
+      + `<label class="check-label"><input name="allDay" type="checkbox" ${o.allDay?'checked':''}> Hele dag</label>`
+      + sel('repeat','Herhalen',repeats,o.repeat||'Niet')
+      + field('location','Locatie',o.location)
+      + `<label>Beschrijving<textarea name="desc">${esc(o.desc)}</textarea></label>`;
+  } else if (k === 'tasks') {
+    body = field('name','Titel',o.name) + sel('cat','Categorie',db.taskCats,o.cat||'Privé')
+      + field('date','Datum (leeg = Ooit)',o.date??today(),'date')
+      + field('deadline','Deadline (optioneel)',o.deadline,'date')
+      + sel('priority','Prioriteit',['Laag','Normaal','Hoog'],o.priority||'Normaal')
+      + sel('repeat','Herhalen',repeats,o.repeat||'Niet')
+      + field('reminder','Herinnering',o.reminder,'time')
+      + `<label>Subtaken (één per regel)<textarea name="subs">${esc((o.subs||[]).map(s=>s.name).join('\n'))}</textarea></label>`;
+  } else {
+    body = field('title','Titel',o.title) + sel('cat','Categorie',db.noteCats,o.cat||'Privé')
+      + sel('type','Soort',['Tekst','Checklist'],o.type||'Tekst')
+      + `<label>Tekst / checklist (één item per regel)<textarea name="body" id="noteBody">${esc(o.type==='Checklist'?(o.items||[]).map(s=>s.name).join('\n'):o.body)}</textarea></label>`
+      + field('color','Kaartkleur',o.color||'#F8E5EE','color')
+      + `<label class="check-label"><input type="checkbox" name="pin" ${o.pin?'checked':''}> Vastpinnen op dashboard</label>`;
+  }
+
+  openModal((old ? 'Bewerk ' : 'Nieuwe ') + label, body, f => {
+    const x = { ...o, ...Object.fromEntries(f), id: old?.id || id || uid() };
+    if (k !== 'notes' && !x.name?.trim()) return alert('Vul een titel in.');
+    if (k === 'events') x.allDay = f.has('allDay');
+    if (k === 'tasks') {
+      x.done = o.done || false;
+      x.subs = (x.subs || '').split('\n').filter(s => s.trim()).map(name => ({ name, done: o.subs?.find(s => s.name === name)?.done || false }));
+    }
+    if (k === 'notes') {
+      x.pin = f.has('pin'); x.status = o.status || 'active';
+      x.items = x.type === 'Checklist' ? (x.body || '').split('\n').filter(s => s.trim()).map(name => ({ name, done: o.items?.find(s => s.name === name)?.done || false })) : [];
+    }
+    const i = db[k].findIndex(y => y.id === x.id);
+    if (i < 0) db[k].push(x); else db[k][i] = x;
+    $('#modal').close(); update();
+  }, old ? `<button type="button" onclick="removeItem('${k}','${old.id}')">Verwijderen</button>` : '');
+}
+
+function manage(k) {
+  if (k === 'cals') {
+    openModal('Kalenders beheren',
+      db.cals.map(c => `<div class="row-inline"><input type="text" value="${esc(c.name)}" onchange="db.cals.find(x=>x.id==='${c.id}').name=this.value;update()"><input type="color" value="${esc(c.color)}" onchange="db.cals.find(x=>x.id==='${c.id}').color=this.value;update()"></div>`).join('')
+      + `<div class="settings-group"><h3>Nieuwe kalender</h3>${field('name','Naam')}${field('color','Kleur','#c486a5','color')}</div>`,
+      f => { if (f.get('name').trim()) db.cals.push({ id: uid(), name: f.get('name').trim(), color: f.get('color'), show: true }); $('#modal').close(); update(); });
+  } else if (k === 'taskCats') {
+    openModal('To-do categorieën',
+      db.taskCats.map(c => `<div class="row-inline"><span style="flex:1">${esc(c)}</span><input type="color" value="${catColor(c)}" onchange="db.taskColors['${esc(c)}']=this.value;update()"></div>`).join('')
+      + `<div class="settings-group"><h3>Nieuwe categorie</h3>${field('name','Naam')}${field('color','Kleur','#c486a5','color')}</div>`,
+      f => { const n = f.get('name').trim(); if (n && !db.taskCats.includes(n)) { db.taskCats.push(n); db.taskColors[n] = f.get('color'); } $('#modal').close(); update(); });
+  } else {
+    openModal('Notes categorieën',
+      db.noteCats.map(c => `<div class="row-inline"><span style="flex:1">${esc(c)}</span></div>`).join('') + field('name','Nieuwe categorie'),
+      f => { const n = f.get('name').trim(); if (n && !db.noteCats.includes(n)) db.noteCats.push(n); $('#modal').close(); update(); });
+  }
+}
+
+function openSettings() {
+  const loggedIn = !!db.sync.token;
+  openModal('Instellingen', `
+    ${field('userName', 'Persoonlijke naam', db.userName)}
+    <div class="settings-group">
+      <h3>Weer</h3>
+      <p style="margin:0 0 8px;font-size:0.9em;color:var(--ink-muted)">Huidige locatie: <b>${esc(db.weatherCity || 'Niet ingesteld')}</b></p>
+      <button type="button" onclick="openWeatherModal()">📍 Plaatsnaam zoeken / wijzigen</button>
+    </div>
+    <div class="settings-group">
+      <h3>Nachtmodus</h3>
+      ${sel('theme', 'Stand', [{id:'auto',name:'Automatisch'},{id:'light',name:'Altijd licht'},{id:'dark',name:'Altijd donker'}], db.theme)}
+      <div class="row-inline">
+        ${field('nightStart', 'Starttijd', db.nightStart, 'time')}
+        ${field('nightEnd', 'Eindtijd', db.nightEnd, 'time')}
+      </div>
+    </div>
+    <div class="settings-group">
+      <h3>Cloud-synchronisatie (Supabase)</h3>
+      ${loggedIn
+        ? `<p style="margin:0 0 8px;font-size:0.9em;color:#3a7a52">✓ Ingelogd als <b>${esc(db.sync.email)}</b></p>
+           <div class="toolbar" style="margin-top:4px">
+             <button type="button" onclick="syncPull()">Nu ophalen</button>
+             <button type="button" onclick="syncPush()">Nu versturen</button>
+             <button type="button" onclick="syncLogout();openSettings()">Uitloggen</button>
+           </div>`
+        : `<p style="margin:0 0 6px;font-size:0.85em;color:var(--ink-muted)">Vul één keer je Supabase Project URL, anon key en account in.</p>
+           <label>Project URL<input id="s-url" type="text" placeholder="https://xxxx.supabase.co" value="${esc(db.sync.url)}"></label>
+           <label>Anon / Publishable key<input id="s-key" type="password" value="${esc(db.sync.key)}"></label>
+           <label>E-mail<input id="s-email" type="email" value="${esc(db.sync.email)}"></label>
+           <label>Wachtwoord<input id="s-pass" type="password"></label>
+           <button type="button" class="primary" onclick="doCloudLogin()">Inloggen & syncen</button>
+           <small id="s-err" style="display:block;margin-top:6px;color:#b03a5b"></small>`}
+    </div>
+    <div class="settings-group">
+      <h3>Beheer</h3>
+      <div class="toolbar" style="margin-top:4px">
+        <button type="button" onclick="manage('cals')">Kalenders</button>
+        <button type="button" onclick="manage('taskCats')">To-do categorieën</button>
+        <button type="button" onclick="manage('noteCats')">Notes categorieën</button>
+      </div>
+    </div>
+    <div class="settings-group">
+      <h3>Back-up & Meldingen</h3>
+      <div class="toolbar" style="margin-top:4px">
+        <button type="button" onclick="exportData()">Back-up exporteren</button>
+        <button type="button" onclick="if('Notification'in window)Notification.requestPermission()">Meldingen toestaan</button>
+        <button type="button" onclick="toggleFullscreen()">Volledig scherm</button>
+      </div>
+      <label>Back-up importeren (JSON)<input type="file" accept="application/json" onchange="importData(this.files[0])"></label>
+    </div>
+  `, f => {
+    db.userName = f.get('userName').trim() || 'Perla';
+    db.theme = f.get('theme');
+    db.nightStart = f.get('nightStart') || '23:00';
+    db.nightEnd = f.get('nightEnd') || '07:00';
+    save(true); tick(); $('#modal').close();
+  });
+}
+
+async function doCloudLogin() {
+  const err = $('#s-err');
+  err.textContent = 'Bezig met inloggen...';
+  try {
+    await syncLogin($('#s-url').value, $('#s-key').value, $('#s-email').value, $('#s-pass').value);
+    openSettings();
+  } catch (e) {
+    err.textContent = e.message || 'Inloggen mislukt';
+  }
+}
+
+function exportData() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+  a.download = 'mijn-planner-backup.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+async function importData(file) {
+  if (!file) return;
+  try {
+    const x = JSON.parse(await file.text());
+    if (!['events','tasks','notes','cals'].every(k => Array.isArray(x[k]))) throw Error();
+    if (confirm('Huidige gegevens vervangen door deze back-up?')) { db = { ...DEFAULT_DB, ...x, sync: db.sync }; save(true); loadWeather(); tick(); render(); $('#modal').close(); }
+  } catch { alert('Ongeldig back-upbestand.'); }
+}
+
+function movePeriod(n) {
+  const d = parse(selected);
+  if (mode === 'Maand') { d.setDate(1); d.setMonth(d.getMonth() + n); selected = key(d); }
+  else selected = shift(selected, n * (mode === 'Week' ? 7 : 1));
+  render();
+}
+
+function renderCalendar() {
+  const d = parse(selected);
+  const start = mode === 'Maand' ? new Date(d.getFullYear(), d.getMonth(), 1) : new Date(d);
+  if (mode !== 'Dag') start.setDate(start.getDate() - (start.getDay() + 6) % 7);
+  const count = mode === 'Dag' ? 1 : mode === 'Week' ? 7 : Math.ceil((((new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7) + new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()) / 7) * 7;
+  const last = parse(shift(key(start), 6));
+  const sub = mode === 'Week' ? `${start.getDate()} – ${last.getDate()} ${last.toLocaleDateString('nl-NL',{month:'short'})} · Week ${weekNum(start)}`
+    : mode === 'Dag' ? `${d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})} · Week ${weekNum(d)}` : '';
+
+  return `
+    <div class="page-title"><div><h2>Mijn agenda</h2><small>Make time for what matters ♡</small></div><button class="primary" onclick="edit('events')">${ico('plus')} Nieuw</button></div>
+    <div class="seg">${['Dag','Week','Maand'].map(m => `<button class="${mode===m?'active':''}" onclick="mode='${m}';render()">${m}</button>`).join('')}</div>
+    <section class="panel">
+      <div class="cal-top">
+        <button class="iconbtn" onclick="movePeriod(-1)">‹</button>
+        <div><strong>${d.toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}</strong><small>${sub}</small></div>
+        <button class="iconbtn" onclick="movePeriod(1)">›</button>
+      </div>
+      <div style="text-align:center"><button class="today-btn" onclick="selected=today();render()">Vandaag</button></div>
+      ${filtersHtml()}
+      <div class="week-grid ${mode==='Maand'?'month-grid':mode==='Dag'?'day-single':''}">
+        ${Array.from({ length: count }, (_, i) => {
+          const x = shift(key(start), i), dt = parse(x);
+          const evs = eventsFor(x);
+          const dots = mode === 'Maand' ? `<div class="month-dots">${evs.slice(0, 4).map(e => `<span class="month-dot" style="background:${esc(db.cals.find(c=>c.id===e.cal)?.color||'#c486a5')}"></span>`).join('')}</div>` : '';
+          return `<div class="day-col ${x===today()?'today':''} ${mode==='Maand'&&dt.getMonth()!==d.getMonth()?'outside':''}">
+            <button class="day-head" onclick="selected='${x}';mode='Dag';render()">
+              <span>${dt.toLocaleDateString('nl-NL',{weekday:'short'})}</span>
+              <strong>${dt.getDate()}</strong>
+              ${mode==='Maand'&&i%7===0?`<small class="wknum">W${weekNum(dt)}</small>`:''}
+            </button>
+            ${dots}
+            <div class="day-events">${eventsHtml(x)}</div>
+            <button class="day-add" onclick="edit('events',null,'${x}')">${ico('plus')}</button>
+          </div>`;
+        }).join('')}
+      </div>
+    </section>`;
+}
+
+function render() {
+  document.body.dataset.page = page;
+  $('#nav').innerHTML = [
+    ['Dashboard','Home','home'],
+    ['Agenda','Agenda','calendar'],
+    ['To-do','To-do','todo'],
+    ['Notes','Notes','notes']
+  ].map(([p, lbl, icon]) => `<button class="${page===p?'active':''}" onclick="go('${p}')">${ico(icon)}<span>${lbl}</span></button>`).join('')
+    + `<button class="new-nav" onclick="quickNewModal()">${ico('plus')}<span>Nieuw</span></button>`
+    + `<button class="settings-nav" onclick="openSettings()">${ico('settings')}<span>Inst.</span></button>`;
+
+  const tsToday = db.tasks.filter(t => t.date === today());
+  const doneToday = tsToday.filter(t => t.done).length;
+  const pct = tsToday.length ? Math.round(doneToday / tsToday.length * 100) : 0;
+  const pinnedNotes = db.notes.filter(n => (!n.status || n.status === 'active') && n.pin);
+
+  if (page === 'Dashboard') {
+    $('#content').innerHTML = `
+      <div class="dash">
+        <section class="panel">
+          <div class="panel-title"><h3>Agenda</h3><button class="iconbtn" onclick="go('Agenda')">${ico('arrow')}</button></div>
+          <small style="color:var(--ink-muted)">Vandaag</small>
+          ${filtersHtml()}
+          ${eventsHtml(today(), true) || '<div class="empty">Geen zichtbare afspraken vandaag.</div>'}
+        </section>
+        <section class="panel">
+          <div class="panel-title"><h3>To-do</h3><button class="iconbtn" onclick="go('To-do')">${ico('arrow')}</button></div>
+          <small style="color:var(--ink-muted)">${doneToday} van ${tsToday.length} afgerond · ${pct}%</small>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+          <div style="flex:1">${taskRows(tsToday, true)}</div>
+          ${quickTaskForm()}
+        </section>
+        <section class="panel wide">
+          <div class="panel-title"><h3>Notes ${ico('pin')}</h3><button class="iconbtn" onclick="go('Notes')">${ico('arrow')}</button></div>
+          ${pinnedNotes.length ? notesHtml(pinnedNotes) : '<div class="empty">Nog geen vastgepinde notities.</div>'}
+        </section>
+      </div>`;
+  } else if (page === 'Agenda') {
+    $('#content').innerHTML = renderCalendar();
+  } else if (page === 'To-do') {
+    const list = db.tasks.filter(t =>
+      (tc === 'Alle' || t.cat === tc) &&
+      (tf === 'Alles' || (tf === 'Vandaag' && t.date === today()) || (tf === 'Binnenkort' && t.date > today() && !t.done) ||
+       (tf === 'Ooit' && !t.date) || (tf === 'Routines' && t.repeat && t.repeat !== 'Niet' && !t.done) || (tf === 'Afgerond' && t.done))
+    );
+    $('#content').innerHTML = `
+      <div class="page-title"><div><h2>Mijn to-do's</h2><small>One thing at a time ♡</small></div><button class="primary" onclick="edit('tasks')">${ico('plus')} Nieuw</button></div>
+      <section class="panel progress-card">
+        <div><small style="color:var(--ink-muted)">Voortgang vandaag</small><div class="progress-count">${doneToday}/${tsToday.length}</div><small style="color:var(--ink-muted)">Taken afgerond</small></div>
+        <div class="progress-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--line)" stroke-width="8"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${pct*2.639} 263.9"/></svg><b>${pct}%</b></div>
+      </section>
+      <div class="todo-split">
+        <div class="side-stack">
+          <section class="panel side-menu">${['Vandaag','Binnenkort','Alles','Ooit','Routines','Afgerond'].map(f => `<button class="${tf===f?'active':''}" onclick="tf='${f}';render()">${f}</button>`).join('')}</section>
+          <section class="panel side-menu"><h3>Categorieën</h3>${['Alle',...db.taskCats].map(c => `<button class="${tc===c?'active':''}" onclick="tc='${esc(c)}';render()">${c==='Alle'?'':dot(catColor(c))}${esc(c)}</button>`).join('')}<button onclick="manage('taskCats')">${ico('plus')} Beheren</button></section>
+        </div>
+        <section class="panel">
+          <div class="panel-title"><h3>${tf}</h3><small style="color:var(--ink-muted)">${list.length} ${list.length===1?'taak':'taken'}</small></div>
+          ${taskRows(list)}
+          ${quickTaskForm()}
+        </section>
+      </div>`;
+  } else {
+    $('#content').innerHTML = `
+      <div class="page-title"><div><h2>Mijn notes</h2><small>A little space for my thoughts ♡</small></div><button class="primary" onclick="edit('notes')">${ico('plus')} Nieuw</button></div>
+      <div class="notes-search"><input type="search" placeholder="Zoek in je notities…" value="${esc(search)}" oninput="search=this.value;renderNotes()"></div>
+      <div class="chips">${['Alles','Vastgepind',...db.noteCats,'Archief','Prullenbak'].map(c => `<button class="${nf===c?'active':''}" onclick="nf='${esc(c)}';render()">${esc(c)}</button>`).join('')}<button onclick="manage('noteCats')">${ico('plus')}</button></div>
+      <div class="notes-meta"><small id="noteCount" style="color:var(--ink-muted)"></small><div class="seg" style="margin:0">${['Kaarten','Lijst'].map(l => `<button class="${layout===l?'active':''}" onclick="layout='${l}';render()">${l}</button>`).join('')}</div></div>
+      <div id="noteList"></div>`;
+    renderNotes();
+  }
+}
+
+function renderNotes() {
+  const ns = db.notes.filter(n =>
+    (nf === 'Archief' ? n.status === 'archive' : nf === 'Prullenbak' ? n.status === 'trash' : (!n.status || n.status === 'active') && (nf === 'Alles' || (nf === 'Vastgepind' && n.pin) || n.cat === nf)) &&
+    [n.title, n.body, ...(n.items||[]).map(i=>i.name)].join(' ').toLowerCase().includes(search.toLowerCase())
+  );
+  $('#noteCount').textContent = `${ns.length} ${ns.length === 1 ? 'notitie' : 'notities'}`;
+  $('#noteList').innerHTML = ns.length ? notesHtml(ns) : '<div class="empty">Geen notities gevonden.</div>';
+}
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden && db.sync.token) syncPull(); });
+render(); tick(); loadWeather();
+if (db.sync.token) syncPull();
+setInterval(tick, 1000);
+setInterval(loadWeather, 900000);
+setInterval(() => { if (db.sync.token) syncPull(); }, 180000);
+</script>
+</body>
+</html>
