@@ -2,7 +2,7 @@
   "name": "Mijn Planner",
   "short_name": "Planner",
   "start_url": "./index.html",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#EFD3DF",
   "theme_color": "#EFD3DF",
   "icons": []
