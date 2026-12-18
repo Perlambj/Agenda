@@ -576,7 +576,7 @@ const DEFAULT_DB = {
   taskCats: ['Privé', 'School', 'Werk', 'Huishouden'],
   taskColors: { 'Privé': '#c486a5', 'School': '#8ba5ce', 'Werk': '#86aa91', 'Huishouden': '#c99b67' },
   noteCats: ['Privé', 'School', 'Werk', 'Ideeën'],
-  sync: { url: '', key: '', email: '', token: '', userId: '', lastSync: '' }
+  sync: { url: '', key: '', email: '', token: '', refreshToken: '', expiresAt: 0, userId: '', lastSync: '' }
 };
 
 let db;
@@ -618,7 +618,7 @@ function save(pushCloud = true) {
 function update() { save(true); render(); }
 function go(p) { page = p; render(); }
 
-/* Cloud Sync (Supabase REST) */
+/* Cloud Sync (Supabase REST + automatische token-vernieuwing) */
 function updateSyncBadge(text, ok = false) {
   const el = $('#sync-status');
   if (!el) return;
@@ -635,9 +635,46 @@ async function syncLogin(url, apiKey, email, password) {
   });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error_description || j.msg || 'Inloggen mislukt');
-  db.sync = { url, key: apiKey.trim(), email: email.trim(), token: j.access_token, userId: j.user.id, lastSync: '' };
+  db.sync = {
+    url,
+    key: apiKey.trim(),
+    email: email.trim(),
+    token: j.access_token,
+    refreshToken: j.refresh_token,
+    expiresAt: Date.now() + ((j.expires_in || 3600) - 60) * 1000,
+    userId: j.user.id,
+    lastSync: ''
+  };
   save(false);
   await syncPull();
+}
+
+async function refreshSyncToken() {
+  if (!db.sync.url || !db.sync.key || !db.sync.refreshToken) return false;
+  try {
+    const r = await fetch(`${db.sync.url}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: { apikey: db.sync.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: db.sync.refreshToken })
+    });
+    if (!r.ok) return false;
+    const j = await r.json();
+    db.sync.token = j.access_token;
+    db.sync.refreshToken = j.refresh_token || db.sync.refreshToken;
+    db.sync.expiresAt = Date.now() + ((j.expires_in || 3600) - 60) * 1000;
+    save(false);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function ensureFreshToken() {
+  if (!db.sync.token) return false;
+  if (!db.sync.expiresAt || Date.now() >= db.sync.expiresAt) {
+    return await refreshSyncToken();
+  }
+  return true;
 }
 
 function syncLogout() {
@@ -646,12 +683,16 @@ function syncLogout() {
   updateSyncBadge('Lokaal', false);
 }
 
-async function syncPull() {
+async function syncPull(retried = false) {
   if (!db.sync.url || !db.sync.key || !db.sync.token) return;
+  if (!(await ensureFreshToken())) { updateSyncBadge('Sync verlopen', false); return; }
   try {
     const r = await fetch(`${db.sync.url}/rest/v1/planner_state?select=data,updated_at`, {
       headers: { apikey: db.sync.key, Authorization: `Bearer ${db.sync.token}` }
     });
+    if (r.status === 401 && !retried) {
+      if (await refreshSyncToken()) return syncPull(true);
+    }
     if (!r.ok) { updateSyncBadge('Sync verlopen', false); return; }
     const rows = await r.json();
     if (rows?.[0]?.data && Object.keys(rows[0].data).length) {
@@ -667,8 +708,9 @@ async function syncPull() {
   }
 }
 
-async function syncPush() {
+async function syncPush(retried = false) {
   if (!db.sync.url || !db.sync.key || !db.sync.token || !db.sync.userId) return;
+  if (!(await ensureFreshToken())) { updateSyncBadge('Sync verlopen', false); return; }
   try {
     const payload = { ...db };
     delete payload.sync;
@@ -682,6 +724,9 @@ async function syncPush() {
       },
       body: JSON.stringify({ user_id: db.sync.userId, data: payload, updated_at: new Date().toISOString() })
     });
+    if (r.status === 401 && !retried) {
+      if (await refreshSyncToken()) return syncPush(true);
+    }
     if (r.ok) {
       db.sync.lastSync = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
       save(false);
